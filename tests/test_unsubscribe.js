@@ -70,6 +70,9 @@ assert.strictEqual(unsub.isPublicWebUrl("file:///etc/passwd"), false)
 assert.strictEqual(unsub.isPostableUrl("https://list.example.com/u/1"), true)
 assert.strictEqual(unsub.isPostableUrl("http://list.example.com/u/1"), false)
 assert.strictEqual(unsub.isPostableUrl("https://10.0.0.5/u/1"), false)
+assert.strictEqual(unsub.isPostableUrl(
+  "https://list.example.com/u/1\nheader = X-PoC-Injected"), false,
+  "a line break must not become another curl config option")
 
 // ------------------------------------------------------------- the decision
 

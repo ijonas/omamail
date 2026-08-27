@@ -73,6 +73,15 @@ url=$(decode "$1")
 content_type=$(decode "$2")
 body=$(decode "$3")
 
+# This value becomes one quoted line of curl's config. A physical line break
+# would end the URL option and start an attacker-chosen option below it.
+nl='
+'
+cr=$(printf '\r')
+case $url in
+  *"$nl"*|*"$cr"*) fail 'unsubscribe.sh: URL may not span lines' ;;
+esac
+
 # The gate that ran in `Unsubscribe.js`, run again down here where the request
 # is actually made. Two checks of one rule is the point: this one cannot be
 # skipped by a caller, and it is the last thing between a header a stranger

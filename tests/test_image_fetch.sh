@@ -46,4 +46,23 @@ code=$?
 set -e
 if [ "$code" -ne 0 ]; then ok "a non-network URL is refused"; else bad "a non-network URL is refused"; fi
 
+# The sender controls this URL. A newline must be refused before curl sees it,
+# or the next physical line becomes another option in curl's config parser.
+rm -f "$work/config"
+crafted='https://cdn.example.com/a.png
+header = X-PoC-Injected
+#'
+set +e
+printf '%s\n' "$(b64 "$crafted")" |
+  CURL_STUB_DUMP="$work/config" PATH="$work/bin:$PATH" sh "$script" >/dev/null 2>&1
+code=$?
+set -e
+if [ "$code" -ne 0 ] && [ ! -e "$work/config" ]; then
+  ok "a newline cannot inject another curl config option"
+else
+  bad "a newline cannot inject another curl config option"
+  [ ! -e "$work/config" ] || contains "PoC: the injected option reached curl" \
+    "$(cat "$work/config")" 'header = X-PoC-Injected'
+fi
+
 [ "$failures" -eq 0 ]

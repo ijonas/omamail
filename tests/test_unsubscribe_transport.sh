@@ -103,6 +103,23 @@ set -e
 check "a plain http address is refused" "$plain_code" "2"
 contains "and says why" "$plain" "not https"
 
+rm -f "$work/config"
+crafted='https://lists.example.com/u/abc
+header = X-PoC-Injected
+#'
+set +e
+injected=$(printf '%s %s %s\n' "$(b64 "$crafted")" "$(b64 'text/plain')" "$(b64 'x=1')" \
+  | CURL_STUB_DUMP="$work/config" PATH="$work/bin:$PATH" sh "$script" 2>&1)
+injected_code=$?
+set -e
+if [ "$injected_code" -ne 0 ] && [ ! -e "$work/config" ]; then
+  ok "a newline cannot inject another curl config option"
+else
+  bad "a newline cannot inject another curl config option"
+  [ ! -e "$work/config" ] || contains "PoC: the injected option reached curl" \
+    "$(cat "$work/config")" 'header = X-PoC-Injected'
+fi
+
 set +e
 short=$(printf '%s\n' "$(b64 'https://x.example.com/')" | PATH="$work/bin:$PATH" sh "$script" 2>&1)
 short_code=$?

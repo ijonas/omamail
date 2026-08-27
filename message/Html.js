@@ -548,7 +548,18 @@ function hostsOf(value) {
     : [hostOf(normalizedUrl(text)), hostOf(once.replace(/[\t\n\r]/g, ""))]
 }
 
+// A URL that crosses into a line-oriented transport configuration cannot
+// contain a control character. In particular, CR or LF would finish curl's
+// `url` option and let the next physical line name another option. Refuse the
+// whole C0 range here rather than teaching each caller which controls its next
+// parser happens to treat specially.
+function hasUrlControl(value) {
+  var text = String(value === undefined || value === null ? "" : value)
+  return /[\u0000-\u001f\u007f]/.test(text)
+}
+
 function isPublicUrl(value) {
+  if (hasUrlControl(value)) return false
   var hosts = hostsOf(value)
   for (var i = 0; i < hosts.length; i++) {
     if (!isPublicHost(hosts[i])) return false
@@ -650,6 +661,7 @@ function isRemoteSource(value) {
 //           base URL, which for a TextEdit is the QML file's own directory —
 //           a read of whatever sits next to the plugin.
 function imageSourceKind(value) {
+  if (hasUrlControl(value)) return "unsafe"
   var url = normalizedUrl(value)
   if (url === "") return "none"
   if (/^cid:/i.test(url)) return "inline"
