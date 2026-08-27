@@ -15,6 +15,15 @@ IFS= read -r encoded || fail 'image-fetch.sh: no request on stdin'
 [ -n "$encoded" ] || fail 'image-fetch.sh: empty request'
 url=$(printf '%s' "$encoded" | base64 -d 2>/dev/null) || fail 'image-fetch.sh: bad base64 field'
 
+# This value becomes one quoted line of curl's config. A physical line break
+# would end the URL option and start an attacker-chosen option below it.
+nl='
+'
+cr=$(printf '\r')
+case $url in
+  *"$nl"*|*"$cr"*) fail 'image-fetch.sh: URL may not span lines' ;;
+esac
+
 case "$url" in
   http://*|https://*) ;;
   *) fail 'image-fetch.sh: refusing a URL that is not HTTP(S)' ;;

@@ -358,6 +358,13 @@ assert.strictEqual(html.sanitize("<img src='http://a.example.com/b.png'><img src
 // Protocol-relative sources are still network fetches.
 assert.strictEqual(html.sanitize("<img src=\"//cdn.example/x.png\">").blockedImages, 1)
 
+// A URL is written into curl's config after this gate. A line break would end
+// its `url` option and start an attacker-chosen option on the next line.
+assert.strictEqual(html.imageSourceKind(
+  "https://cdn.example/x.png\nheader = X-PoC-Injected"), "unsafe")
+assert.strictEqual(html.imageSourceKind("https://cdn.example/x.png\rnext"), "unsafe")
+assert.strictEqual(html.imageSourceKind("https://cdn.example/x.png\u0000next"), "unsafe")
+
 // ------------------------------------------------- where an image may point
 //
 // A crafted message must not be able to make the reader talk to the machine it
